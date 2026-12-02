@@ -1,0 +1,1734 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark Channel Village — Sistema Central</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SDK Oficial do Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#09090b',
+                        surface: '#121215',
+                        panel: '#18181c',
+                        borderDark: '#27272a',
+                        accent: '#8b5cf6',
+                        accentGlow: '#7c3aed',
+                        emeraldNeon: '#10b981',
+                        amberGate: '#f59e0b',
+                        crimsonAlert: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+        .pulse-dot {
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse-green 2s infinite;
+        }
+        @keyframes pulse-green {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row antialiased selection:bg-violet-500/30 selection:text-violet-200">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal Overlay -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div id="modal-content" class="bg-surface border border-borderDark rounded-2xl max-w-2xl w-full p-6 shadow-2xl transform transition-all max-h-[90vh] overflow-y-auto">
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden flex items-center justify-between p-4 bg-surface border-b border-borderDark sticky top-0 z-30">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-violet-600/20">
+                <i data-lucide="cpu" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm tracking-wide text-white">DARK CHANNEL VILLAGE</h1>
+                <p class="text-[11px] text-zinc-400 font-mono">CLOUD OS • VERCEL + SUPABASE</p>
+            </div>
+        </div>
+        <button id="mobile-menu-btn" class="p-2 rounded-xl bg-panel border border-borderDark text-zinc-300 hover:text-white">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-surface border-r border-borderDark transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 ease-in-out flex flex-col justify-between">
+        <div>
+            <!-- Brand Header -->
+            <div class="p-6 border-b border-borderDark hidden lg:flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-violet-600/25 shrink-0">
+                    <i data-lucide="cpu" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-sm tracking-wider text-white">DARK CHANNEL</h1>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <span class="text-[11px] font-mono text-violet-400 font-semibold">VILLAGE CLOUD</span>
+                        <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-500" title="Status do Banco de Dados"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="p-4 space-y-1.5">
+                <p class="px-3 text-[10px] font-mono uppercase tracking-wider text-zinc-500 mb-2">Comando & Arquitetura</p>
+                
+                <button onclick="switchTab('mission')" id="nav-mission" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-violet-600/15 text-violet-300 border border-violet-500/30">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="compass" class="w-4 h-4"></i>
+                        Primeira Missão (Blueprint)
+                    </span>
+                    <span class="text-[10px] font-mono bg-violet-500/20 text-violet-300 px-1.5 py-0.5 rounded">CORE</span>
+                </button>
+
+                <button onclick="switchTab('production')" id="nav-production" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-panel transition-all border border-transparent">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="workflow" class="w-4 h-4"></i>
+                        Estúdio & Pipeline IA
+                    </span>
+                    <span class="text-[10px] font-mono bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded">ATIVO</span>
+                </button>
+
+                <button onclick="switchTab('channels')" id="nav-channels" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-panel transition-all border border-transparent">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="tv" class="w-4 h-4"></i>
+                        Cofre de Canais
+                    </span>
+                    <span id="sidebar-channel-count" class="text-[11px] font-mono bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">1</span>
+                </button>
+
+                <button onclick="switchTab('gates')" id="nav-gates" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-panel transition-all border border-transparent">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        Aprovação Humana
+                    </span>
+                    <span id="sidebar-gate-count" class="text-[11px] font-mono bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">1</span>
+                </button>
+
+                <button onclick="switchTab('logs')" id="nav-logs" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-panel transition-all border border-transparent">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="terminal" class="w-4 h-4"></i>
+                        Registros & Contexto
+                    </span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Cloud Sync & Governance Footer -->
+        <div class="p-4 border-t border-borderDark space-y-3">
+            <button onclick="openCloudConfigModal()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-panel hover:bg-zinc-800 border border-borderDark text-xs font-medium text-zinc-200 transition">
+                <span class="flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i>
+                    <span id="cloud-sync-label">Conectar Supabase</span>
+                </span>
+                <i data-lucide="settings" class="w-3.5 h-3.5 text-zinc-400"></i>
+            </button>
+
+            <div class="bg-panel/80 border border-borderDark rounded-xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
+                        Trava de Publicação
+                    </span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">EXIGE HUMANO</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">
+                    API protegida via Vercel Serverless. Zero publicação automática sem assinatura no Gate 04.
+                </p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col min-w-0 bg-obsidian">
+        
+        <!-- Top Status Bar -->
+        <div class="bg-surface/60 border-b border-borderDark px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-xs font-mono text-zinc-400">CANAL ATIVO:</span>
+                <select id="active-channel-selector" onchange="selectActiveChannel(this.value)" class="bg-panel border border-borderDark text-zinc-100 text-xs font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:border-violet-500">
+                </select>
+                <span id="active-channel-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-md bg-violet-500/10 text-violet-300 border border-violet-500/20">
+                    ID: DCV-001
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button onclick="openNewChannelModal()" class="flex items-center gap-1.5 text-xs font-medium bg-panel hover:bg-zinc-800 text-zinc-200 border border-borderDark px-3 py-1.5 rounded-lg transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 text-violet-400"></i>
+                    Novo Canal
+                </button>
+                <button onclick="switchTab('production')" class="flex items-center gap-1.5 text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white px-3.5 py-1.5 rounded-lg shadow-lg shadow-violet-600/20 transition">
+                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                    Executar Pipeline
+                </button>
+            </div>
+        </div>
+
+        <!-- CONTENT VIEW 1: PRIMEIRA MISSÃO (BLUEPRINT COMPLETO) -->
+        <section id="view-mission" class="p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-8">
+            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-panel via-surface to-obsidian border border-borderDark p-6 sm:p-8">
+                <div class="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-violet-600/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div class="space-y-3 max-w-3xl">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            SISTEMA INICIALIZADO • ARQUITETURA GITHUB + VERCEL + SUPABASE
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                            Dark Channel Village — Sistema Central
+                        </h2>
+                        <p class="text-sm text-zinc-400 leading-relaxed">
+                            Núcleo orquestrador de inteligência artificial projetado para transformar ideias brutas em operações escaláveis de canais do YouTube. Opera em <strong class="text-zinc-200">modelo híbrido</strong>: automação total na pesquisa, roteirização e planejamento, combinada com <strong class="text-amber-400">portões obrigatórios de aprovação humana</strong> antes de compromissos estratégicos ou publicação.
+                        </p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+                        <button onclick="switchTab('production')" class="px-5 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-violet-600/25 transition">
+                            <i data-lucide="zap" class="w-4 h-4"></i>
+                            Iniciar Operação Prática
+                        </button>
+                        <button onclick="openCloudConfigModal()" class="px-5 py-2.5 rounded-xl bg-panel hover:bg-zinc-800 border border-borderDark text-zinc-300 text-xs font-medium flex items-center justify-center gap-2 transition">
+                            <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            Configurar Banco Supabase
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1 & 2. Estrutura Organizacional e Funções dos 9 Departamentos -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-mono text-violet-400 uppercase tracking-wider">Módulo 01 & 02</span>
+                        <h3 class="text-xl font-bold text-white">Estrutura Organizacional & 9 Departamentos</h3>
+                    </div>
+                    <p class="text-xs text-zinc-400">Clique em qualquer departamento para inspecionar entradas, saídas e regras de handoff.</p>
+                </div>
+
+                <div id="departments-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- 3. Fluxo de Trabalho Híbrido -->
+            <div class="bg-surface border border-borderDark rounded-2xl p-6 space-y-6">
+                <div>
+                    <span class="text-xs font-mono text-emerald-400 uppercase tracking-wider">Módulo 03</span>
+                    <h3 class="text-xl font-bold text-white mt-1">Fluxo de Trabalho & Transferência de Contexto (Handoff)</h3>
+                    <p class="text-xs text-zinc-400 mt-1">Cada etapa exige um pacote de dados estruturado da etapa anterior para eliminar perda de contexto e alucinações.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-panel border border-borderDark rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-500/15 text-blue-400">FASE 01 • DESCOBERTA</span>
+                            <i data-lucide="bot" class="w-4 h-4 text-zinc-500"></i>
+                        </div>
+                        <h4 class="font-bold text-sm text-white">1. Caçador → 2. Viabilidade</h4>
+                        <p class="text-xs text-zinc-400 leading-relaxed">Mapeia dores e demanda real, filtra saturação, avalia potencial sem inventar métricas e separa fatos de hipóteses.</p>
+                        <div class="pt-2 border-t border-borderDark/80 text-[11px] font-mono text-zinc-300">
+                            <span class="text-violet-400">Handoff:</span> Dossiê de Nicho
+                        </div>
+                    </div>
+
+                    <div class="bg-panel border border-amber-500/40 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">FASE 02 • FUNDAÇÃO</span>
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
+                        </div>
+                        <h4 class="font-bold text-sm text-white">Gate 1 → 3. Construtor</h4>
+                        <p class="text-xs text-zinc-400 leading-relaxed">Humano aprova o nicho. O Construtor define ID único, nome, avatar de público, guia de tom e identidade visual.</p>
+                        <div class="pt-2 border-t border-borderDark/80 text-[11px] font-mono text-zinc-300">
+                            <span class="text-violet-400">Handoff:</span> Bíblia do Canal
+                        </div>
+                    </div>
+
+                    <div class="bg-panel border border-amber-500/40 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">FASE 03 • CONTEÚDO</span>
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
+                        </div>
+                        <h4 class="font-bold text-sm text-white">4. Tópicos → 5. Roteiro → 6. Auditor</h4>
+                        <p class="text-xs text-zinc-400 leading-relaxed">Gera pautas com ângulo único, escreve roteiro focado em retenção e audita originalidade, fatos vs. hipóteses e políticas YPP.</p>
+                        <div class="pt-2 border-t border-borderDark/80 text-[11px] font-mono text-zinc-300">
+                            <span class="text-violet-400">Handoff:</span> Roteiro Certificado
+                        </div>
+                    </div>
+
+                    <div class="bg-panel border border-emerald-500/40 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">FASE 04 • PRODUÇÃO</span>
+                            <i data-lucide="lock" class="w-4 h-4 text-emerald-400"></i>
+                        </div>
+                        <h4 class="font-bold text-sm text-white">7. Voz + 8. Edição + 9. Design</h4>
+                        <p class="text-xs text-zinc-400 leading-relaxed">Prepara script prosódico, decupagem visual cena a cena e 3 conceitos de thumbnail legíveis. Bloqueado no Gate Final.</p>
+                        <div class="pt-2 border-t border-borderDark/80 text-[11px] font-mono text-zinc-300">
+                            <span class="text-violet-400">Handoff:</span> Pacote Master → Gate 04
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 & 5. Gates & Plano de Construção -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-surface border border-borderDark rounded-2xl p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-mono text-amber-400 uppercase tracking-wider">Módulo 04</span>
+                            <h3 class="text-lg font-bold text-white mt-1">Sistema de Aprovação Humana (4 Gates)</h3>
+                        </div>
+                        <span class="p-2 rounded-xl bg-amber-500/10 text-amber-400"><i data-lucide="user-check" class="w-5 h-5"></i></span>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-panel border border-borderDark flex items-start gap-3">
+                            <span class="text-xs font-mono font-bold bg-amber-500/20 text-amber-400 px-2 py-1 rounded">GATE 01</span>
+                            <div>
+                                <h5 class="text-xs font-bold text-white">Validação de Nicho & Viabilidade</h5>
+                                <p class="text-[11px] text-zinc-400 mt-0.5">Evita investir esforço em nichos desmonetizáveis ou saturados.</p>
+                            </div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-panel border border-borderDark flex items-start gap-3">
+                            <span class="text-xs font-mono font-bold bg-amber-500/20 text-amber-400 px-2 py-1 rounded">GATE 02</span>
+                            <div>
+                                <h5 class="text-xs font-bold text-white">Aprovação da Identidade & Estratégia</h5>
+                                <p class="text-[11px] text-zinc-400 mt-0.5">Congela posicionamento, nome, tom de voz e pilares editoriais.</p>
+                            </div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-panel border border-borderDark flex items-start gap-3">
+                            <span class="text-xs font-mono font-bold bg-amber-500/20 text-amber-400 px-2 py-1 rounded">GATE 03</span>
+                            <div>
+                                <h5 class="text-xs font-bold text-white">Sinal Verde do Roteiro & Auditoria</h5>
+                                <p class="text-[11px] text-zinc-400 mt-0.5">Confirma originalidade e precisão factual antes da locução.</p>
+                            </div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-panel border border-crimsonAlert/40 flex items-start gap-3">
+                            <span class="text-xs font-mono font-bold bg-red-500/20 text-red-400 px-2 py-1 rounded">GATE 04</span>
+                            <div>
+                                <h5 class="text-xs font-bold text-white">Autorização Soberana de Publicação</h5>
+                                <p class="text-[11px] text-zinc-400 mt-0.5">Trava absoluta de segurança: revisa título, thumbnail e metadados.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-surface border border-borderDark rounded-2xl p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-mono text-violet-400 uppercase tracking-wider">Módulo 05</span>
+                            <h3 class="text-lg font-bold text-white mt-1">Plano de Construção dos 9 Agentes</h3>
+                        </div>
+                        <span class="p-2 rounded-xl bg-violet-500/10 text-violet-400"><i data-lucide="layers" class="w-5 h-5"></i></span>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-xl bg-panel border border-borderDark">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-white">Onda 1: Inteligência & Pesquisa</span>
+                                <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">AGENTES 1, 2 & 4</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-400">Busca fundamentada em tempo real (Search Grounding) para separar fatos verificados de hipóteses.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-panel border border-borderDark">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-white">Onda 2: Arquitetura de Marca & Retenção</span>
+                                <span class="text-[10px] font-mono text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded">AGENTES 3 & 5</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-400">Prompts estruturados com frameworks narrativos e persistência na Bíblia do Canal no Supabase.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-panel border border-borderDark">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-white">Onda 3: Blindagem de Qualidade & Compliance</span>
+                                <span class="text-[10px] font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">AGENTE 6 (AUDITOR)</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-400">Bloqueio de conteúdo reutilizado/copiado e verificação de diretrizes de monetização YPP.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-panel border border-borderDark">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-bold text-white">Onda 4: Fábrica Audiovisual & Packaging</span>
+                                <span class="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded">AGENTES 7, 8 & 9</span>
+                            </div>
+                            <p class="text-[11px] text-zinc-400">Marcação de ritmo vocal, roteiro técnico de edição cena a cena e conceitos de thumbnails de alto contraste.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTENT VIEW 2: ESTÚDIO & PIPELINE IA OPERACIONAL -->
+        <section id="view-production" class="hidden p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-borderDark pb-5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-mono text-emerald-400">ESTÚDIO OPERACIONAL</span>
+                        <span class="text-zinc-600">•</span>
+                        <span id="studio-channel-name" class="text-xs font-mono text-zinc-300">Canal: Arquivos da Engenharia Oculta</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white mt-1">Orquestrador dos 9 Departamentos</h2>
+                    <p class="text-xs text-zinc-400 mt-1">Execute cada agente via Vercel Serverless (/api/agent) com transferência automática de contexto.</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                    <input type="text" id="mission-topic-input" placeholder="Ex: Por que pontes antigas não caem?" class="bg-panel border border-borderDark text-sm text-white rounded-xl px-4 py-2.5 w-full sm:w-80 focus:outline-none focus:border-violet-500" value="Como os engenheiros romanos criaram concreto que se auto-regenera na água do mar">
+                    <button onclick="runFullAutonomousSequence()" id="btn-run-sequence" class="bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap shadow-lg shadow-violet-600/20 transition">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        Rodar Fluxo até Gate
+                    </button>
+                </div>
+            </div>
+
+            <!-- Agent Stepper Bar -->
+            <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2" id="agent-stepper"></div>
+
+            <!-- Active Agent Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Controls & Handoff -->
+                <div class="lg:col-span-4 space-y-4">
+                    <div class="bg-surface border border-borderDark rounded-2xl p-5 space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div id="active-agent-icon" class="w-10 h-10 rounded-xl bg-violet-600/20 border border-violet-500/30 flex items-center justify-center text-violet-400">
+                                    <i data-lucide="search" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <span id="active-agent-number" class="text-[11px] font-mono text-violet-400">DEPARTAMENTO 01</span>
+                                    <h3 id="active-agent-title" class="text-base font-bold text-white">Caçador de Nichos</h3>
+                                </div>
+                            </div>
+                            <span id="active-agent-mode" class="text-[10px] font-mono px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">AUTO</span>
+                        </div>
+
+                        <p id="active-agent-desc" class="text-xs text-zinc-400 leading-relaxed"></p>
+
+                        <!-- Handoff Box -->
+                        <div class="bg-panel border border-borderDark rounded-xl p-3.5 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono font-semibold text-zinc-300 flex items-center gap-1.5">
+                                    <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5 text-violet-400"></i>
+                                    DADOS RECEBIDOS (HANDOFF)
+                                </span>
+                                <span id="handoff-source-badge" class="text-[10px] font-mono text-zinc-500">Briefing Inicial</span>
+                            </div>
+                            <div id="handoff-preview" class="text-[11px] text-zinc-400 font-mono bg-obsidian/70 p-2.5 rounded-lg max-h-36 overflow-y-auto whitespace-pre-wrap"></div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="space-y-2 pt-1">
+                            <button onclick="executeCurrentAgent()" id="btn-execute-agent" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-violet-600/20 transition">
+                                <i data-lucide="cpu" class="w-4 h-4"></i>
+                                Executar Departamento Agora
+                            </button>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="transferToNextAgent()" class="py-2.5 px-3 rounded-xl bg-panel hover:bg-zinc-800 border border-borderDark text-zinc-200 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+                                    Transferir Próximo
+                                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="requestHumanApprovalForCurrent()" class="py-2.5 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+                                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                    Enviar p/ Gate
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-panel/60 border border-borderDark rounded-2xl p-4 space-y-2">
+                        <h4 class="text-xs font-bold text-zinc-200 flex items-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                            Checklist de Qualidade Ativo
+                        </h4>
+                        <ul class="text-[11px] text-zinc-400 space-y-1.5 pl-1">
+                            <li>• Separação explícita entre <span class="text-emerald-400 font-mono">[FATO VERIFICADO]</span> e <span class="text-amber-400 font-mono">[HIPÓTESE]</span>.</li>
+                            <li>• Proibida invenção de métricas, CTR ou RPM fictícios.</li>
+                            <li>• Zero cópia de roteiros ou thumbnails de terceiros.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Right Column: Output Terminal -->
+                <div class="lg:col-span-8 flex flex-col bg-surface border border-borderDark rounded-2xl overflow-hidden min-h-[520px]">
+                    <div class="px-5 py-3.5 bg-panel border-b border-borderDark flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+                            <span id="output-header-title" class="text-xs font-mono font-semibold text-zinc-200">SAÍDA DO DEPARTAMENTO • PRONTO</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="saveOutputToChannel()" class="text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                                Salvar no Cofre
+                            </button>
+                            <button onclick="copyAgentOutput()" class="text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                Copiar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="agent-loading" class="hidden p-8 flex-1 flex flex-col items-center justify-center text-center space-y-4">
+                        <div class="w-12 h-12 rounded-2xl bg-violet-600/20 border border-violet-500/40 flex items-center justify-center animate-pulse">
+                            <i data-lucide="loader-2" class="w-6 h-6 text-violet-400 animate-spin"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <p id="loading-status-text" class="text-sm font-semibold text-white">Processando inteligência do departamento...</p>
+                            <p class="text-xs text-zinc-400 font-mono">Conectando ao endpoint seguro /api/agent</p>
+                        </div>
+                    </div>
+
+                    <div id="agent-output-container" class="flex-1 flex flex-col p-5 space-y-3">
+                        <textarea id="agent-output-editor" class="flex-1 w-full bg-obsidian/90 border border-borderDark rounded-xl p-4 text-sm text-zinc-200 font-sans leading-relaxed focus:outline-none focus:border-violet-500 resize-none min-h-[380px]" placeholder="O resultado estruturado do departamento aparecerá aqui..."></textarea>
+                        
+                        <div id="grounding-sources-box" class="hidden bg-panel border border-borderDark rounded-xl p-3">
+                            <p class="text-[11px] font-mono text-emerald-400 mb-1.5 flex items-center gap-1.5">
+                                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                                FONTES CONSULTADAS EM TEMPO REAL:
+                            </p>
+                            <div id="grounding-sources-list" class="flex flex-wrap gap-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTENT VIEW 3: COFRE DE CANAIS -->
+        <section id="view-channels" class="hidden p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-mono text-violet-400 uppercase tracking-wider">Repositório Estruturado</span>
+                    <h2 class="text-2xl font-bold text-white mt-1">Cofre de Canais Dark</h2>
+                    <p class="text-xs text-zinc-400 mt-1">Sincronizado com Supabase PostgreSQL: identificador único, identidade visual, referências, tópicos, roteiros e calendário.</p>
+                </div>
+                <button onclick="openNewChannelModal()" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold flex items-center gap-2 self-start sm:self-auto">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    Registrar Novo Canal
+                </button>
+            </div>
+
+            <div id="channel-detail-card" class="bg-surface border border-borderDark rounded-2xl p-6 space-y-6"></div>
+        </section>
+
+        <!-- CONTENT VIEW 4: APROVAÇÃO HUMANA -->
+        <section id="view-gates" class="hidden p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div>
+                <span class="text-xs font-mono text-amber-400 uppercase tracking-wider">Governança Híbrida</span>
+                <h2 class="text-2xl font-bold text-white mt-1">Central de Aprovação Humana</h2>
+                <p class="text-xs text-zinc-400 mt-1">Decisões estratégicas e autorizações de publicação aguardando sua assinatura.</p>
+            </div>
+
+            <div id="gates-list" class="space-y-4"></div>
+        </section>
+
+        <!-- CONTENT VIEW 5: REGISTROS & CONTEXTO -->
+        <section id="view-logs" class="hidden p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-mono text-zinc-400 uppercase tracking-wider">Rastreabilidade Total</span>
+                    <h2 class="text-2xl font-bold text-white mt-1">Registros de Decisões & Handoffs</h2>
+                    <p class="text-xs text-zinc-400 mt-1">Histórico persistente de execuções, transferências e aprovações humanas.</p>
+                </div>
+                <button onclick="clearLogs()" class="text-xs text-zinc-400 hover:text-white bg-panel border border-borderDark px-3 py-2 rounded-xl">
+                    Limpar Visualização
+                </button>
+            </div>
+
+            <div class="bg-surface border border-borderDark rounded-2xl overflow-hidden">
+                <div id="audit-logs-container" class="divide-y divide-borderDark font-mono text-xs"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ============================================================================
+        // CONFIGURAÇÃO DO SUPABASE & ESTADO CENTRAL
+        // ============================================================================
+        let supabaseClient = null;
+
+        function initSupabaseFromStorage() {
+            const url = localStorage.getItem('dcv_supabase_url');
+            const key = localStorage.getItem('dcv_supabase_key');
+            if (url && key && window.supabase) {
+                try {
+                    supabaseClient = window.supabase.createClient(url, key);
+                    document.getElementById('db-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-500 pulse-dot';
+                    document.getElementById('cloud-sync-label').textContent = 'Supabase Conectado';
+                    return true;
+                } catch (e) {
+                    console.error('Erro ao iniciar Supabase:', e);
+                }
+            }
+            return false;
+        }
+
+        // Definição Oficial dos 9 Departamentos
+        const DEPARTMENTS = [
+            {
+                id: 1,
+                key: 'niche_hunter',
+                name: 'Caçador de Nichos',
+                shortName: '1. Caçador',
+                icon: 'compass',
+                mode: 'AUTOMÁTICO',
+                gateRequired: false,
+                useSearch: true,
+                description: 'Pesquisa tendências emergentes, lacunas de conteúdo e oportunidades de nichos no YouTube com demanda real.',
+                inputs: 'Tema macro, restrições de idioma ou público-alvo inicial.',
+                outputs: 'Lista de sub-nichos promissores com evidências de interesse e hipóteses de posicionamento.',
+                systemPrompt: `Você é o CAÇADOR DE NICHOS da Dark Channel Village.
+Sua missão: pesquisar oportunidades de nichos e sub-nichos no YouTube baseados em demanda real e lacunas de mercado.
+REGRAS ESTRITAS:
+- NUNCA invente métricas, números de RPM, volume de buscas exato ou faturamento fictício.
+- Separe explicitamente o que é [FATO VERIFICADO] do que é [HIPÓTESE ESTRATÉGICA].
+- Priorize nichos compatíveis com monetização (YPP), alto valor informacional e potencial de retenção.`
+            },
+            {
+                id: 2,
+                key: 'viability_specialist',
+                name: 'Especialista em Viabilidade',
+                shortName: '2. Viabilidade',
+                icon: 'bar-chart-3',
+                mode: 'EXIGE GATE 01',
+                gateRequired: true,
+                useSearch: true,
+                description: 'Avalia potencial de crescimento, nível de concorrência, barreiras de entrada e conformidade de monetização.',
+                inputs: 'Dossiê de oportunidades do Caçador de Nichos.',
+                outputs: 'Matriz de Viabilidade (Riscos, Concorrência, Potencial de Monetização) pronta para Aprovação Humana.',
+                systemPrompt: `Você é o ESPECIALISTA EM VIABILIDADE da Dark Channel Village.
+Sua missão: avaliar criticamente o nicho ou tema recebido quanto a potencial de audiência, saturação de concorrentes e elegibilidade para monetização no YouTube.
+REGRAS ESTRITAS:
+- Nunca fabrique estatísticas ou promessas de ganhos.
+- Diferencie [FATO VERIFICADO] de [HIPÓTESE].
+- Avalie saturação, retenção, riscos de políticas YPP e dê o veredito recomendado para o Gate 01.`
+            },
+            {
+                id: 3,
+                key: 'channel_builder',
+                name: 'Construtor de Canais',
+                shortName: '3. Construtor',
+                icon: 'layers',
+                mode: 'EXIGE GATE 02',
+                gateRequired: true,
+                useSearch: false,
+                description: 'Desenvolve a identidade estratégica, nome, posicionamento, avatar de público e linha editorial do canal.',
+                inputs: 'Nicho validado no Gate 01.',
+                outputs: 'Bíblia do Canal (Identidade, Público-Alvo, Pilares Editoriais e Tom de Voz).',
+                systemPrompt: `Você é o CONSTRUTOR DE CANAIS da Dark Channel Village.
+Sua missão: estruturar a fundação completa de um canal dark original, sólido e memorável.
+Entregue: 1) Sugestões de Nome; 2) Proposta de Valor Única; 3) Perfil do Público-Alvo; 4) Estratégia Editorial (3 pilares); 5) Diretrizes de Tom de Voz e Originalidade.`
+            },
+            {
+                id: 4,
+                key: 'topic_generator',
+                name: 'Gerador de Tópicos',
+                shortName: '4. Tópicos',
+                icon: 'lightbulb',
+                mode: 'AUTOMÁTICO',
+                gateRequired: false,
+                useSearch: true,
+                description: 'Pesquisa referências confiáveis e sugere pautas de vídeos com alto potencial de clique honesto e retenção.',
+                inputs: 'Bíblia do Canal + Diretriz temática.',
+                outputs: 'Banco de Tópicos estruturado com ângulos narrativos, títulos sem clickbait enganoso e fontes de pesquisa.',
+                systemPrompt: `Você é o GERADOR DE TÓPICOS da Dark Channel Village.
+Sua missão: pesquisar referências reais e propor ideias de vídeos de altíssimo valor para o espectador.
+Crie títulos magnéticos e honestos (proibido fazer falsas promessas). Forneça: Título Sugerido, Premissa/Ângulo Único, Fatos-Chave Verificados e Pontos de Curiosidade.`
+            },
+            {
+                id: 5,
+                key: 'scriptwriter',
+                name: 'Roteirista',
+                shortName: '5. Roteirista',
+                icon: 'file-text',
+                mode: 'AUTOMÁTICO',
+                gateRequired: false,
+                useSearch: true,
+                description: 'Desenvolve roteiros 100% originais, naturais e estruturados para máxima retenção de audiência.',
+                inputs: 'Tópico aprovado + Fontes de pesquisa + Tom de voz do canal.',
+                outputs: 'Roteiro completo dividido em Gancho (0-30s), Desenvolvimento em Atos com Loops Abertos e Conclusão.',
+                systemPrompt: `Você é o ROTEIRISTA CHEFE da Dark Channel Village.
+Sua missão: escrever roteiros originais, envolventes, naturais e ricos em valor real.
+Estruture em: 1) GANCHO (0-30s); 2) CONTEXTO & PROMESSA; 3) DESENVOLVIMENTO EM BLOCOS com micro-ganchos (open loops); 4) CONCLUSÃO. Marque dados que dependem de checagem como [VERIFICAR FONTE].`
+            },
+            {
+                id: 6,
+                key: 'auditor',
+                name: 'Auditor',
+                shortName: '6. Auditor',
+                icon: 'shield-check',
+                mode: 'EXIGE GATE 03',
+                gateRequired: true,
+                useSearch: true,
+                description: 'Verifica qualidade narrativa, originalidade, precisão factual e conformidade com políticas de monetização.',
+                inputs: 'Roteiro bruto produzido pelo Roteirista.',
+                outputs: 'Relatório de Auditoria (Aprovado/Ajustes), Checagem Factual e Versão Revisada do Roteiro.',
+                systemPrompt: `Você é o AUDITOR DE QUALIDADE E COMPLIANCE da Dark Channel Village.
+Inspecione rigorosamente o roteiro recebido:
+1) Precisão Factual: separe [FATO VERIFICADO] de [HIPÓTESE];
+2) Originalidade e Monetização (YPP);
+3) Retenção e Clareza, entregando a versão revisada pronta para aprovação humana no Gate 03.`
+            },
+            {
+                id: 7,
+                key: 'narrator',
+                name: 'Narrador',
+                shortName: '7. Narrador',
+                icon: 'mic',
+                mode: 'AUTOMÁTICO',
+                gateRequired: false,
+                useSearch: false,
+                description: 'Adapta o texto aprovado para leitura falada natural, marcando pausas, ênfases, ritmo e pronúncia.',
+                inputs: 'Roteiro certificado pelo Auditor.',
+                outputs: 'Script de Locução com marcações prosódicas ([PAUSA], [ÊNFASE], [TOM REFLEXIVO]) pronto para gravação ou TTS.',
+                systemPrompt: `Você é o DIRETOR DE NARRAÇÃO da Dark Channel Village.
+Transforme o roteiro auditado em um texto perfeitamente adaptado para fala natural. Insira marcações claras: [PAUSA CURTA], [PAUSA DRAMÁTICA], [ÊNFASE], [RITMO ACELERADO] e pronúncia fonética de termos complexos.`
+            },
+            {
+                id: 8,
+                key: 'editor',
+                name: 'Editor',
+                shortName: '8. Editor',
+                icon: 'film',
+                mode: 'AUTOMÁTICO',
+                gateRequired: false,
+                useSearch: false,
+                description: 'Desenvolve o planejamento audiovisual cena a cena, trilha sonora, B-rolls, gráficos e ritmo de cortes.',
+                inputs: 'Script de Locução do Narrador.',
+                outputs: 'Decupagem Audiovisual (Cena | Locução | Visual/B-Roll | Sound Design/Trilha).',
+                systemPrompt: `Você é o EDITOR CHEFE da Dark Channel Village.
+Crie o guia técnico de edição sincronizado com a narração para manter atenção visual a cada 5-8 segundos. Organize por Blocos contendo: [TRECHO DA NARRAÇÃO], [VISUAL / B-ROLL / MOTION GRAPHICS] e [SOUND DESIGN & TRILHA].`
+            },
+            {
+                id: 9,
+                key: 'designer',
+                name: 'Designer',
+                shortName: '9. Designer',
+                icon: 'palette',
+                mode: 'EXIGE GATE 04',
+                gateRequired: true,
+                useSearch: false,
+                description: 'Cria conceitos de identidade visual e propostas de thumbnails legíveis, contrastantes e alinhadas ao título.',
+                inputs: 'Título, Roteiro e Identidade Visual do Canal.',
+                outputs: '3 Conceitos de Thumbnail (Composição, Texto de até 3 palavras, Paleta e Hierarquia Visual) para Gate Final.',
+                systemPrompt: `Você é o DIRETOR DE DESIGN & PACKAGING da Dark Channel Village.
+Projete 3 conceitos distintos de thumbnails altamente clicáveis, legíveis no celular e 100% honestas. Máximo de 3 a 4 palavras na imagem, alto contraste e foco em um único elemento central.`
+            }
+        ];
+
+        // Estado Local (Fallback se Supabase ainda não configurado + Cache ativo)
+        const state = {
+            activeTab: 'mission',
+            activeAgentIndex: 0,
+            activeChannelId: 'DCV-001',
+            channels: [
+                {
+                    id: 'DCV-001',
+                    name: 'Arquivos da Engenharia Oculta',
+                    niche: 'História da Engenharia, Megaestruturas & Ciência Aplicada',
+                    targetAudience: 'Adultos (24-54 anos), curiosos por ciência, história, arquitetura e funcionamento de grandes invenções.',
+                    visualIdentity: 'Estética Blueprint & Documentário Cinematográfico: Fundo Obsidiana (#0B0D12), Dourado Técnico (#EAB308), diagramas esquemáticos.',
+                    referenceChannels: ['Practical Engineering', 'Real Engineering', 'Mustard'],
+                    editorialStrategy: 'Vídeos profundos de 10-14 min explicando como funciona e por que certas estruturas desafiam o tempo.',
+                    topicsBank: [
+                        { title: 'Como o Concreto Romano se Auto-Regenera na Água do Mar', status: 'Em Produção' }
+                    ],
+                    scripts: [],
+                    productionHistory: [
+                        { step: 'Inicialização do Canal DCV-001', timestamp: 'Hoje', status: 'Concluído' }
+                    ],
+                    publishingCalendar: [
+                        { date: '2026-12-06', title: 'Concreto Romano Auto-Regenerativo', status: 'Aguardando Gate 04' }
+                    ],
+                    metrics: {
+                        statusNote: 'Aguardando dados reais pós-publicação.',
+                        videosPublished: 0,
+                        verifiedSubscribers: '0'
+                    }
+                }
+            ],
+            agentOutputs: {},
+            humanGates: [
+                {
+                    id: 'GATE-INIT-01',
+                    channelId: 'DCV-001',
+                    gateType: 'GATE 02 • APROVAÇÃO DE IDENTIDADE DO CANAL',
+                    department: 'Construtor de Canais',
+                    title: 'Aprovar Bíblia Editorial: Arquivos da Engenharia Oculta',
+                    summary: 'Definição de nicho (Engenharia & Ciência), público-alvo e estética visual Blueprint antes de iniciar produção em escala.',
+                    status: 'PENDENTE',
+                    timestamp: 'Inicial'
+                }
+            ],
+            logs: []
+        };
+
+        // ============================================================================
+        // SINCRONIZAÇÃO COM SUPABASE (LEITURA E GRAVAÇÃO)
+        // ============================================================================
+        async function loadAllFromSupabase() {
+            if (!supabaseClient) return;
+
+            try {
+                // 1. Carregar Canais
+                const { data: channelsData, error: chErr } = await supabaseClient
+                    .from('channels')
+                    .select('*')
+                    .order('created_at', { ascending: true });
+
+                if (!chErr && channelsData && channelsData.length > 0) {
+                    state.channels = channelsData.map(row => ({
+                        id: row.id,
+                        name: row.name,
+                        niche: row.niche,
+                        targetAudience: row.target_audience || '',
+                        visualIdentity: row.visual_identity || '',
+                        referenceChannels: row.reference_channels || [],
+                        editorialStrategy: row.editorial_strategy || '',
+                        topicsBank: row.topics_bank || [],
+                        scripts: row.scripts || [],
+                        productionHistory: row.production_history || [],
+                        publishingCalendar: row.publishing_calendar || [],
+                        metrics: row.metrics || { statusNote: 'Sem métricas ainda.', videosPublished: 0, verifiedSubscribers: '0' }
+                    }));
+                    if (!state.channels.some(c => c.id === state.activeChannelId)) {
+                        state.activeChannelId = state.channels[0].id;
+                    }
+                }
+
+                // 2. Carregar Outputs dos Agentes
+                const { data: outputsData } = await supabaseClient.from('agent_outputs').select('*');
+                if (outputsData) {
+                    outputsData.forEach(item => {
+                        state.agentOutputs[`${item.channel_id}_${item.agent_key}`] = item.content;
+                    });
+                }
+
+                // 3. Carregar Gates Humanos
+                const { data: gatesData } = await supabaseClient
+                    .from('human_gates')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (gatesData) {
+                    state.humanGates = gatesData.map(g => ({
+                        id: g.id,
+                        channelId: g.channel_id,
+                        gateType: g.gate_type,
+                        department: g.department,
+                        title: g.title,
+                        summary: g.summary,
+                        fullContent: g.full_content,
+                        status: g.status,
+                        timestamp: new Date(g.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+                    }));
+                }
+
+                // 4. Carregar Logs
+                const { data: logsData } = await supabaseClient
+                    .from('audit_logs')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(40);
+
+                if (logsData) {
+                    state.logs = logsData.map(l => ({
+                        time: new Date(l.created_at).toLocaleTimeString('pt-BR'),
+                        actor: l.actor,
+                        action: l.action,
+                        type: l.log_type
+                    }));
+                }
+
+                renderChannelSelector();
+                selectAgent(state.activeAgentIndex);
+                renderChannelVault();
+                renderGates();
+                renderLogs();
+                showToast('Dados sincronizados com Supabase!', 'success');
+            } catch (err) {
+                console.error('Erro ao carregar dados do Supabase:', err);
+                showToast('Falha ao ler tabelas do Supabase. Verifique o SQL.', 'error');
+            }
+        }
+
+        async function persistChannelToSupabase(channel) {
+            if (!supabaseClient) return;
+            await supabaseClient.from('channels').upsert({
+                id: channel.id,
+                name: channel.name,
+                niche: channel.niche,
+                target_audience: channel.targetAudience,
+                visual_identity: channel.visualIdentity,
+                reference_channels: channel.referenceChannels,
+                editorial_strategy: channel.editorialStrategy,
+                topics_bank: channel.topicsBank,
+                scripts: channel.scripts,
+                production_history: channel.productionHistory,
+                publishing_calendar: channel.publishingCalendar,
+                metrics: channel.metrics
+            });
+        }
+
+        async function persistAgentOutputToSupabase(channelId, agentKey, content, sources = []) {
+            if (!supabaseClient) return;
+            await supabaseClient.from('agent_outputs').upsert({
+                channel_id: channelId,
+                agent_key: agentKey,
+                content: content,
+                sources: sources,
+                updated_at: new Date().toISOString()
+            }, { onConflict: 'channel_id,agent_key' });
+        }
+
+        async function persistGateToSupabase(gate) {
+            if (!supabaseClient) return;
+            await supabaseClient.from('human_gates').upsert({
+                id: gate.id,
+                channel_id: gate.channelId,
+                gate_type: gate.gateType,
+                department: gate.department,
+                title: gate.title,
+                summary: gate.summary,
+                full_content: gate.fullContent || '',
+                status: gate.status
+            });
+        }
+
+        // ============================================================================
+        // INICIALIZAÇÃO DA UI
+        // ============================================================================
+        window.addEventListener('DOMContentLoaded', async () => {
+            lucide.createIcons();
+            const hasDb = initSupabaseFromStorage();
+            
+            renderDepartmentsGrid();
+            renderChannelSelector();
+            renderAgentStepper();
+            selectAgent(0);
+            renderChannelVault();
+            renderGates();
+
+            if (hasDb) {
+                await loadAllFromSupabase();
+            } else {
+                addLog('SISTEMA CENTRAL', 'Operando em memória local. Clique em "Conectar Supabase" para persistência em nuvem.', 'info');
+            }
+
+            document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            });
+        });
+
+        function openCloudConfigModal() {
+            const savedUrl = localStorage.getItem('dcv_supabase_url') || '';
+            const savedKey = localStorage.getItem('dcv_supabase_key') || '';
+            const modal = document.getElementById('modal-overlay');
+            const content = document.getElementById('modal-content');
+
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                                <i data-lucide="database" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-white">Conexão Supabase (PostgreSQL)</h3>
+                                <p class="text-xs text-zinc-400">Salve canais, roteiros e aprovações na nuvem</p>
+                            </div>
+                        </div>
+                        <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div class="bg-panel border border-borderDark rounded-xl p-3.5 text-xs text-zinc-300 space-y-1">
+                        <p class="font-semibold text-white">Onde encontrar esses dados?</p>
+                        <p class="text-zinc-400">No painel do seu projeto no Supabase, acesse: <span class="font-mono text-emerald-400">Project Settings → API</span> e copie a <strong>Project URL</strong> e a chave <strong>anon public</strong>.</p>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <label class="block text-zinc-400 font-mono mb-1">SUPABASE PROJECT URL</label>
+                            <input id="cfg-sb-url" type="url" value="${savedUrl}" placeholder="https://seu-projeto.supabase.co" class="w-full bg-panel border border-borderDark rounded-xl px-3 py-2.5 text-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 font-mono mb-1">SUPABASE ANON PUBLIC KEY</label>
+                            <input id="cfg-sb-key" type="password" value="${savedKey}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-panel border border-borderDark rounded-xl px-3 py-2.5 text-white font-mono">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-panel text-zinc-300 text-xs">Cancelar</button>
+                        <button onclick="saveCloudConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Salvar e Sincronizar</button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        async function saveCloudConfig() {
+            const url = document.getElementById('cfg-sb-url').value.trim();
+            const key = document.getElementById('cfg-sb-key').value.trim();
+
+            if (!url || !key) {
+                showToast('Preencha a URL e a Anon Key do Supabase.', 'warning');
+                return;
+            }
+
+            localStorage.setItem('dcv_supabase_url', url);
+            localStorage.setItem('dcv_supabase_key', key);
+
+            if (initSupabaseFromStorage()) {
+                closeModal();
+                await loadAllFromSupabase();
+            } else {
+                showToast('Credenciais inválidas.', 'error');
+            }
+        }
+
+        // ============================================================================
+        // NAVEGAÇÃO ENTRE ABAS
+        // ============================================================================
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+            const views = ['mission', 'production', 'channels', 'gates', 'logs'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                const navBtn = document.getElementById(`nav-${v}`);
+                if (v === tabId) {
+                    el.classList.remove('hidden');
+                    navBtn.classList.add('bg-violet-600/15', 'text-violet-300', 'border-violet-500/30');
+                    navBtn.classList.remove('text-zinc-400', 'border-transparent');
+                } else {
+                    el.classList.add('hidden');
+                    navBtn.classList.remove('bg-violet-600/15', 'text-violet-300', 'border-violet-500/30');
+                    navBtn.classList.add('text-zinc-400', 'border-transparent');
+                }
+            });
+
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+            }
+            lucide.createIcons();
+        }
+
+        // ============================================================================
+        // RENDERIZAÇÃO DA PRIMEIRA MISSÃO
+        // ============================================================================
+        function renderDepartmentsGrid() {
+            const container = document.getElementById('departments-grid');
+            container.innerHTML = DEPARTMENTS.map((dept, index) => `
+                <div onclick="openDepartmentModal(${index})" class="group bg-surface hover:bg-panel border border-borderDark hover:border-violet-500/50 rounded-2xl p-5 transition-all cursor-pointer flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-violet-600/15 border border-violet-500/30 flex items-center justify-center text-violet-400 group-hover:bg-violet-600 group-hover:text-white transition">
+                                    <i data-lucide="${dept.icon}" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-mono text-zinc-500 block">DEP. 0${dept.id}</span>
+                                    <h4 class="text-sm font-bold text-white">${dept.name}</h4>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded ${dept.gateRequired ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}">
+                                ${dept.mode}
+                            </span>
+                        </div>
+                        <p class="text-xs text-zinc-400 leading-relaxed">${dept.description}</p>
+                    </div>
+                    <div class="pt-3 border-t border-borderDark/70 flex items-center justify-between text-[11px]">
+                        <span class="text-zinc-500 font-mono">Saída: ${dept.outputs.split('(')[0].substring(0, 30)}...</span>
+                        <span class="text-violet-400 font-medium flex items-center gap-1">Abrir <i data-lucide="arrow-up-right" class="w-3 h-3"></i></span>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openDepartmentModal(index) {
+            const dept = DEPARTMENTS[index];
+            const modal = document.getElementById('modal-overlay');
+            const content = document.getElementById('modal-content');
+            content.innerHTML = `
+                <div class="space-y-5">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-violet-600/20 border border-violet-500/40 flex items-center justify-center text-violet-400">
+                                <i data-lucide="${dept.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <span class="text-xs font-mono text-violet-400">DEPARTAMENTO 0${dept.id}</span>
+                                <h3 class="text-xl font-bold text-white">${dept.name}</h3>
+                            </div>
+                        </div>
+                        <button onclick="closeModal()" class="p-1.5 rounded-lg bg-panel text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <p class="text-sm text-zinc-300 leading-relaxed">${dept.description}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-panel border border-borderDark rounded-xl p-3.5">
+                            <span class="text-[11px] font-mono text-zinc-400 block mb-1">ENTRADAS EXIGIDAS</span>
+                            <p class="text-xs text-zinc-200">${dept.inputs}</p>
+                        </div>
+                        <div class="bg-panel border border-borderDark rounded-xl p-3.5">
+                            <span class="text-[11px] font-mono text-emerald-400 block mb-1">ENTREGÁVEL (HANDOFF)</span>
+                            <p class="text-xs text-zinc-200">${dept.outputs}</p>
+                        </div>
+                    </div>
+                    <div class="bg-obsidian border border-borderDark rounded-xl p-4">
+                        <span class="text-[11px] font-mono text-violet-400 block mb-1.5">PROMPT DE GOVERNANÇA</span>
+                        <pre class="text-xs text-zinc-400 whitespace-pre-wrap font-mono leading-relaxed">${dept.systemPrompt}</pre>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-panel text-zinc-300 text-xs font-medium">Fechar</button>
+                        <button onclick="closeModal(); switchTab('production'); selectAgent(${index});" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold">Operar Departamento</button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal-overlay');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ============================================================================
+        // ESTÚDIO & PIPELINE IA (CHAMADA SEGURA PARA /api/agent NA VERCEL)
+        // ============================================================================
+        function renderAgentStepper() {
+            const stepper = document.getElementById('agent-stepper');
+            stepper.innerHTML = DEPARTMENTS.map((dept, idx) => {
+                const isSelected = idx === state.activeAgentIndex;
+                const storageKey = `${state.activeChannelId}_${dept.key}`;
+                const hasOutput = Boolean(state.agentOutputs[storageKey]);
+                
+                let borderClass = 'border-borderDark bg-surface text-zinc-400 hover:text-zinc-200';
+                if (isSelected) {
+                    borderClass = 'border-violet-500 bg-violet-600/20 text-white shadow-md shadow-violet-600/10';
+                } else if (hasOutput) {
+                    borderClass = 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+                }
+
+                return `
+                    <button onclick="selectAgent(${idx})" class="p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 ${borderClass}">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-[10px] font-mono opacity-75">0${dept.id}</span>
+                            ${hasOutput ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>' : (dept.gateRequired ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : '')}
+                        </div>
+                        <span class="text-[11px] font-semibold truncate w-full">${dept.shortName.replace(/^\d+\.\s*/, '')}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectAgent(index) {
+            state.activeAgentIndex = index;
+            const dept = DEPARTMENTS[index];
+            const channel = getActiveChannel();
+
+            document.getElementById('active-agent-number').textContent = `DEPARTAMENTO 0${dept.id}`;
+            document.getElementById('active-agent-title').textContent = dept.name;
+            document.getElementById('active-agent-desc').textContent = dept.description;
+            document.getElementById('active-agent-mode').textContent = dept.mode;
+            document.getElementById('active-agent-icon').innerHTML = `<i data-lucide="${dept.icon}" class="w-5 h-5"></i>`;
+
+            const prevDept = index > 0 ? DEPARTMENTS[index - 1] : null;
+            const prevOutput = prevDept ? state.agentOutputs[`${channel.id}_${prevDept.key}`] : null;
+            const topicInput = document.getElementById('mission-topic-input').value.trim();
+
+            if (prevOutput) {
+                document.getElementById('handoff-source-badge').textContent = `De: ${prevDept.name}`;
+                document.getElementById('handoff-preview').textContent = prevOutput;
+            } else {
+                document.getElementById('handoff-source-badge').textContent = `Canal ${channel.id}`;
+                document.getElementById('handoff-preview').textContent = `Canal: ${channel.name}\nNicho: ${channel.niche}\nDiretriz/Tópico: ${topicInput || 'Não especificado'}`;
+            }
+
+            const currentSaved = state.agentOutputs[`${channel.id}_${dept.key}`] || '';
+            document.getElementById('agent-output-editor').value = currentSaved;
+            document.getElementById('output-header-title').textContent = `${dept.name.toUpperCase()} • ${currentSaved ? 'CONCLUÍDO' : 'AGUARDANDO EXECUÇÃO'}`;
+            document.getElementById('grounding-sources-box').classList.add('hidden');
+
+            renderAgentStepper();
+            lucide.createIcons();
+        }
+
+        async function callVercelAgentEndpoint(dept, userPromptText) {
+            const response = await fetch('/api/agent', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    systemPrompt: dept.systemPrompt,
+                    userPrompt: userPromptText,
+                    useSearch: dept.useSearch
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || `Erro HTTP ${response.status}`);
+            }
+
+            return { text: data.text, sources: data.sources || [] };
+        }
+
+        async function executeCurrentAgent() {
+            const dept = DEPARTMENTS[state.activeAgentIndex];
+            const channel = getActiveChannel();
+            const handoffText = document.getElementById('handoff-preview').textContent;
+            const topicDirective = document.getElementById('mission-topic-input').value.trim();
+
+            const loadingEl = document.getElementById('agent-loading');
+            const outputContainer = document.getElementById('agent-output-container');
+            const btnExec = document.getElementById('btn-execute-agent');
+
+            loadingEl.classList.remove('hidden');
+            outputContainer.classList.add('hidden');
+            btnExec.disabled = true;
+            btnExec.classList.add('opacity-50');
+            document.getElementById('loading-status-text').textContent = `Acionando ${dept.name} (Dep. 0${dept.id})...`;
+
+            const prompt = `CONTEXTO DO CANAL:
+- ID: ${channel.id}
+- Nome: ${channel.name}
+- Nicho: ${channel.niche}
+- Público-Alvo: ${channel.targetAudience}
+- Estratégia Editorial: ${channel.editorialStrategy}
+
+DIRETRIZ ATUAL DO OPERADOR:
+${topicDirective}
+
+DADOS TRANSFERIDOS DA ETAPA ANTERIOR (HANDOFF):
+${handoffText}
+
+Execute sua função como ${dept.name} com rigor técnico, originalidade e clareza.`;
+
+            try {
+                const { text, sources } = await callVercelAgentEndpoint(dept, prompt);
+                
+                state.agentOutputs[`${channel.id}_${dept.key}`] = text;
+                await persistAgentOutputToSupabase(channel.id, dept.key, text, sources);
+
+                document.getElementById('agent-output-editor').value = text;
+                document.getElementById('output-header-title').textContent = `${dept.name.toUpperCase()} • GERADO COM SUCESSO`;
+
+                const sourcesBox = document.getElementById('grounding-sources-box');
+                const sourcesList = document.getElementById('grounding-sources-list');
+                if (sources.length > 0) {
+                    sourcesList.innerHTML = sources.map(s => `
+                        <a href="${s.uri}" target="_blank" rel="noopener noreferrer" class="text-[11px] bg-obsidian hover:bg-zinc-800 border border-borderDark text-zinc-300 px-2.5 py-1 rounded-lg truncate max-w-xs inline-flex items-center gap-1">
+                            <i data-lucide="external-link" class="w-3 h-3 text-emerald-400 shrink-0"></i>
+                            ${s.title}
+                        </a>
+                    `).join('');
+                    sourcesBox.classList.remove('hidden');
+                } else {
+                    sourcesBox.classList.add('hidden');
+                }
+
+                await addLog(dept.name, `Execução concluída para canal ${channel.id}.`, 'success');
+                showToast(`${dept.name} concluiu a tarefa!`, 'success');
+                renderAgentStepper();
+            } catch (error) {
+                await addLog(dept.name, `Erro na execução: ${error.message}`, 'error');
+                showToast(error.message, 'error');
+            } finally {
+                loadingEl.classList.add('hidden');
+                outputContainer.classList.remove('hidden');
+                btnExec.disabled = false;
+                btnExec.classList.remove('opacity-50');
+                lucide.createIcons();
+            }
+        }
+
+        async function runFullAutonomousSequence() {
+            const btn = document.getElementById('btn-run-sequence');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            showToast('Iniciando fluxo híbrido sequencial...', 'info');
+
+            for (let i = state.activeAgentIndex; i < DEPARTMENTS.length; i++) {
+                selectAgent(i);
+                await executeCurrentAgent();
+
+                const currentDept = DEPARTMENTS[i];
+                if (currentDept.gateRequired) {
+                    await requestHumanApprovalForCurrent(true);
+                    await addLog('SISTEMA HÍBRIDO', `Fluxo pausado automaticamente em "${currentDept.name}" (${currentDept.mode}).`, 'gate');
+                    showToast(`Pausa estratégica: ${currentDept.mode} acionado!`, 'warning');
+                    break;
+                }
+            }
+
+            btn.disabled = false;
+            btn.classList.remove('opacity-50');
+        }
+
+        async function transferToNextAgent() {
+            const channel = getActiveChannel();
+            const currentDept = DEPARTMENTS[state.activeAgentIndex];
+            const editedText = document.getElementById('agent-output-editor').value.trim();
+
+            if (!editedText) {
+                showToast('Gere ou insira um conteúdo antes de transferir.', 'warning');
+                return;
+            }
+
+            state.agentOutputs[`${channel.id}_${currentDept.key}`] = editedText;
+            await persistAgentOutputToSupabase(channel.id, currentDept.key, editedText);
+            await addLog('HANDOFF', `Dados transferidos de [${currentDept.name}] para a próxima etapa.`, 'info');
+
+            if (state.activeAgentIndex < DEPARTMENTS.length - 1) {
+                selectAgent(state.activeAgentIndex + 1);
+                showToast(`Contexto transferido para ${DEPARTMENTS[state.activeAgentIndex].name}`, 'success');
+            } else {
+                await requestHumanApprovalForCurrent(true);
+                showToast('Fim do pipeline! Enviado para Gate 04.', 'warning');
+            }
+        }
+
+        async function requestHumanApprovalForCurrent(silent = false) {
+            const channel = getActiveChannel();
+            const dept = DEPARTMENTS[state.activeAgentIndex];
+            const content = document.getElementById('agent-output-editor').value.trim() || 'Entrega pendente de revisão.';
+
+            const newGate = {
+                id: `GATE-${Math.floor(100 + Math.random() * 900)}`,
+                channelId: channel.id,
+                gateType: dept.gateRequired ? dept.mode : `REVISÃO MANUAL • ${dept.name.toUpperCase()}`,
+                department: dept.name,
+                title: `Validação de ${dept.name} — ${channel.name}`,
+                summary: content.substring(0, 260) + (content.length > 260 ? '...' : ''),
+                fullContent: content,
+                status: 'PENDENTE',
+                timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            state.humanGates.unshift(newGate);
+            await persistGateToSupabase(newGate);
+            renderGates();
+            await addLog('GOVERNANÇA', `Solicitação ${newGate.id} enviada para fila de Aprovação Humana.`, 'gate');
+            
+            if (!silent) {
+                showToast(`Enviado para Aprovação Humana (${newGate.id})`, 'warning');
+            }
+        }
+
+        async function saveOutputToChannel() {
+            const channel = getActiveChannel();
+            const dept = DEPARTMENTS[state.activeAgentIndex];
+            const content = document.getElementById('agent-output-editor').value.trim();
+
+            if (!content) {
+                showToast('Nada para salvar no cofre.', 'warning');
+                return;
+            }
+
+            state.agentOutputs[`${channel.id}_${dept.key}`] = content;
+            await persistAgentOutputToSupabase(channel.id, dept.key, content);
+
+            const topicTitle = document.getElementById('mission-topic-input').value.trim() || `Entrega ${dept.name}`;
+
+            if (dept.key === 'scriptwriter' || dept.key === 'auditor') {
+                channel.scripts.unshift({
+                    title: `${topicTitle} (${dept.name})`,
+                    date: new Date().toISOString().split('T')[0],
+                    content: content
+                });
+            } else if (dept.key === 'topic_generator') {
+                channel.topicsBank.unshift({
+                    title: topicTitle,
+                    status: 'Pesquisado IA'
+                });
+            }
+
+            channel.productionHistory.unshift({
+                step: `${dept.name}: ${topicTitle.substring(0, 40)}`,
+                timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                status: 'Salvo no Cofre'
+            });
+
+            await persistChannelToSupabase(channel);
+            renderChannelVault();
+            await addLog('COFRE DE CANAIS', `Artefato de ${dept.name} arquivado em ${channel.id}.`, 'success');
+            showToast('Salvo no Cofre do Canal com sucesso!', 'success');
+        }
+
+        function copyAgentOutput() {
+            const textarea = document.getElementById('agent-output-editor');
+            if (!textarea.value.trim()) {
+                showToast('O editor está vazio.', 'warning');
+                return;
+            }
+            textarea.select();
+            document.execCommand('copy');
+            showToast('Conteúdo copiado!', 'success');
+        }
+
+        // ============================================================================
+        // GERENCIAMENTO DE CANAIS (COFRE DE CANAIS)
+        // ============================================================================
+        function getActiveChannel() {
+            return state.channels.find(c => c.id === state.activeChannelId) || state.channels[0];
+        }
+
+        function renderChannelSelector() {
+            const selector = document.getElementById('active-channel-selector');
+            selector.innerHTML = state.channels.map(c => `
+                <option value="${c.id}" ${c.id === state.activeChannelId ? 'selected' : ''}>${c.id} — ${c.name}</option>
+            `).join('');
+
+            const active = getActiveChannel();
+            document.getElementById('active-channel-badge').textContent = `ID: ${active.id}`;
+            document.getElementById('studio-channel-name').textContent = `Canal: ${active.name}`;
+            document.getElementById('sidebar-channel-count').textContent = state.channels.length;
+        }
+
+        function selectActiveChannel(channelId) {
+            state.activeChannelId = channelId;
+            renderChannelSelector();
+            selectAgent(state.activeAgentIndex);
+            renderChannelVault();
+            addLog('SISTEMA', `Contexto alternado para o canal ${channelId}.`, 'info');
+        }
+
+        function renderChannelVault() {
+            const c = getActiveChannel();
+            const container = document.getElementById('channel-detail-card');
+
+            container.innerHTML = `
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-borderDark pb-5">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-violet-600/20 text-violet-300 border border-violet-500/30 font-bold">${c.id}</span>
+                            <span class="text-xs font-mono text-emerald-400">● OPERAÇÃO ATIVA</span>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-white mt-2">${c.name}</h3>
+                        <p class="text-xs text-zinc-400 mt-0.5">${c.niche}</p>
+                    </div>
+                    <div class="bg-panel border border-borderDark rounded-xl p-3.5 text-xs space-y-1">
+                        <span class="text-[10px] font-mono text-zinc-400 block">MÉTRICAS & RESULTADOS (VERIFICADOS)</span>
+                        <p class="text-zinc-200 font-semibold">Vídeos Publicados: ${c.metrics.videosPublished} • Inscritos: ${c.metrics.verifiedSubscribers}</p>
+                        <p class="text-[11px] text-zinc-400">${c.metrics.statusNote}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-panel border border-borderDark rounded-xl p-4 space-y-1.5">
+                        <span class="text-[11px] font-mono text-violet-400 flex items-center gap-1.5"><i data-lucide="users" class="w-3.5 h-3.5"></i> PÚBLICO-ALVO</span>
+                        <p class="text-xs text-zinc-300 leading-relaxed">${c.targetAudience}</p>
+                    </div>
+                    <div class="bg-panel border border-borderDark rounded-xl p-4 space-y-1.5">
+                        <span class="text-[11px] font-mono text-cyan-400 flex items-center gap-1.5"><i data-lucide="palette" class="w-3.5 h-3.5"></i> IDENTIDADE VISUAL</span>
+                        <p class="text-xs text-zinc-300 leading-relaxed">${c.visualIdentity}</p>
+                    </div>
+                    <div class="bg-panel border border-borderDark rounded-xl p-4 space-y-1.5">
+                        <span class="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5"><i data-lucide="compass" class="w-3.5 h-3.5"></i> ESTRATÉGIA EDITORIAL</span>
+                        <p class="text-xs text-zinc-300 leading-relaxed">${c.editorialStrategy}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="space-y-3">
+                        <h4 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="bookmark" class="w-4 h-4 text-violet-400"></i> Referências & Banco de Tópicos</h4>
+                        <div class="bg-panel border border-borderDark rounded-xl p-4 space-y-3">
+                            <div>
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase">Canais de Referência:</span>
+                                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                    ${(c.referenceChannels || []).map(ref => `<span class="text-xs bg-obsidian border border-borderDark text-zinc-300 px-2.5 py-1 rounded-lg">${ref}</span>`).join('')}
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t border-borderDark">
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase">Banco de Tópicos:</span>
+                                <ul class="mt-2 space-y-2">
+                                    ${(c.topicsBank || []).map(t => `
+                                        <li class="flex items-center justify-between text-xs bg-obsidian/70 p-2.5 rounded-lg border border-borderDark/60">
+                                            <span class="text-zinc-200">${t.title}</span>
+                                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 shrink-0 ml-2">${t.status}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h4 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-amber-400"></i> Calendário & Histórico</h4>
+                        <div class="bg-panel border border-borderDark rounded-xl p-4 space-y-3">
+                            <div>
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase">Calendário de Publicação:</span>
+                                <ul class="mt-2 space-y-2">
+                                    ${(c.publishingCalendar || []).map(cal => `
+                                        <li class="flex items-center justify-between text-xs bg-obsidian/70 p-2.5 rounded-lg border border-borderDark/60">
+                                            <div><span class="font-mono text-amber-400 mr-2">${cal.date}</span><span class="text-zinc-200">${cal.title}</span></div>
+                                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0">${cal.status}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                            <div class="pt-2 border-t border-borderDark">
+                                <span class="text-[10px] font-mono text-zinc-400 uppercase">Histórico Recente:</span>
+                                <ul class="mt-2 space-y-1.5 text-[11px] font-mono text-zinc-400">
+                                    ${(c.productionHistory || []).slice(0, 4).map(h => `
+                                        <li class="flex justify-between"><span>• ${h.step}</span><span class="text-zinc-500">${h.timestamp}</span></li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <h4 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i> Roteiros & Artefatos Arquivados (${(c.scripts || []).length})</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${(c.scripts || []).map(s => `
+                            <div class="bg-panel border border-borderDark rounded-xl p-4 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <h5 class="text-xs font-bold text-white">${s.title}</h5>
+                                    <span class="text-[10px] font-mono text-zinc-500">${s.date}</span>
+                                </div>
+                                <p class="text-xs text-zinc-400 line-clamp-3 font-mono bg-obsidian p-2.5 rounded-lg">${s.content}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function openNewChannelModal() {
+            const modal = document.getElementById('modal-overlay');
+            const content = document.getElementById('modal-content');
+            const nextNum = String(state.channels.length + 1).padStart(3, '0');
+
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-white">Criar Novo Canal na Dark Channel Village</h3>
+                        <button onclick="closeModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <label class="block text-zinc-400 font-mono mb-1">IDENTIFICADOR ÚNICO</label>
+                            <input id="new-ch-id" type="text" value="DCV-${nextNum}" readonly class="w-full bg-obsidian border border-borderDark rounded-xl px-3 py-2 text-violet-400 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 font-mono mb-1">NOME DO CANAL</label>
+                            <input id="new-ch-name" type="text" placeholder="Ex: Crônicas da Psicologia Comportamental" class="w-full bg-panel border border-borderDark rounded-xl px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 font-mono mb-1">NICHO & SUB-NICHO</label>
+                            <input id="new-ch-niche" type="text" placeholder="Ex: Psicologia aplicada e tomada de decisão" class="w-full bg-panel border border-borderDark rounded-xl px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 font-mono mb-1">PÚBLICO-ALVO</label>
+                            <input id="new-ch-audience" type="text" placeholder="Ex: Adultos (20-45 anos) interessados em ciência comportamental" class="w-full bg-panel border border-borderDark rounded-xl px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 font-mono mb-1">ESTRATÉGIA EDITORIAL & IDENTIDADE VISUAL</label>
+                            <textarea id="new-ch-strategy" rows="3" placeholder="Descreva o estilo visual, tom de voz e formato dos vídeos..." class="w-full bg-panel border border-borderDark rounded-xl px-3 py-2 text-white"></textarea>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-panel text-zinc-300 text-xs">Cancelar</button>
+                        <button onclick="createNewChannel()" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold">Inicializar Canal</button>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        async function createNewChannel() {
+            const id = document.getElementById('new-ch-id').value;
+            const name = document.getElementById('new-ch-name').value.trim();
+            const niche = document.getElementById('new-ch-niche').value.trim();
+            const audience = document.getElementById('new-ch-audience').value.trim() || 'Público geral interessado no tema.';
+            const strategy = document.getElementById('new-ch-strategy').value.trim() || 'Vídeos educativos com foco em retenção e rigor factual.';
+
+            if (!name || !niche) {
+                showToast('Preencha pelo menos o Nome e o Nicho do canal.', 'warning');
+                return;
+            }
+
+            const newChannel = {
+                id,
+                name,
+                niche,
+                targetAudience: audience,
+                visualIdentity: strategy,
+                referenceChannels: ['Mapeamento inicial'],
+                editorialStrategy: strategy,
+                topicsBank: [{ title: 'Episódio Piloto — Em Definição', status: 'Backlog' }],
+                scripts: [],
+                productionHistory: [{ step: `Canal ${id} registrado`, timestamp: 'Agora', status: 'Ativo' }],
+                publishingCalendar: [],
+                metrics: { statusNote: 'Canal recém-criado.', videosPublished: 0, verifiedSubscribers: '0' }
+            };
+
+            state.channels.push(newChannel);
+            await persistChannelToSupabase(newChannel);
+
+            state.activeChannelId = id;
+            renderChannelSelector();
+            renderChannelVault();
+            closeModal();
+            await addLog('CONSTRUTOR', `Novo canal criado: ${id} (${name}).`, 'success');
+            showToast(`Canal ${id} criado e salvo!`, 'success');
+        }
+
+        // ============================================================================
+        // SISTEMA DE APROVAÇÃO HUMANA (GATES)
+        // ============================================================================
+        function renderGates() {
+            const container = document.getElementById('gates-list');
+            const pendingCount = state.humanGates.filter(g => g.status === 'PENDENTE').length;
+            document.getElementById('sidebar-gate-count').textContent = pendingCount;
+
+            if (state.humanGates.length === 0) {
+                container.innerHTML = `<div class="bg-surface border border-borderDark rounded-2xl p-8 text-center text-xs text-zinc-400">Nenhuma solicitação de gate registrada.</div>`;
+                return;
+            }
+
+            container.innerHTML = state.humanGates.map(gate => {
+                const isPending = gate.status === 'PENDENTE';
+                const isApproved = gate.status === 'APROVADO';
+                let badgeStyle = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                if (isApproved) badgeStyle = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                if (gate.status === 'REJEITADO') badgeStyle = 'bg-red-500/15 text-red-400 border-red-500/30';
+
+                return `
+                    <div class="bg-surface border ${isPending ? 'border-amber-500/40' : 'border-borderDark'} rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="space-y-2 max-w-3xl">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded border ${badgeStyle}">${gate.status}</span>
+                                <span class="text-[11px] font-mono text-violet-400">${gate.id} • ${gate.channelId}</span>
+                                <span class="text-[11px] font-mono text-zinc-500">${gate.gateType} • ${gate.timestamp}</span>
+                            </div>
+                            <h4 class="text-base font-bold text-white">${gate.title}</h4>
+                            <p class="text-xs text-zinc-400 font-mono bg-obsidian/80 p-3 rounded-xl border border-borderDark/80 whitespace-pre-wrap">${gate.summary}</p>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${isPending ? `
+                                <button onclick="resolveGate('${gate.id}', 'REJEITADO')" class="px-4 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-semibold transition">
+                                    Solicitar Revisão
+                                </button>
+                                <button onclick="resolveGate('${gate.id}', 'APROVADO')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition">
+                                    <i data-lucide="check" class="w-4 h-4"></i>
+                                    Assinar & Aprovar
+                                </button>
+                            ` : `
+                                <span class="text-xs font-mono text-zinc-500">Decisão registrada</span>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        async function resolveGate(gateId, decision) {
+            const gate = state.humanGates.find(g => g.id === gateId);
+            if (!gate) return;
+
+            gate.status = decision;
+            await persistGateToSupabase(gate);
+            renderGates();
+            await addLog('APROVAÇÃO HUMANA', `${gate.id} (${gate.title}) marcado como ${decision}.`, decision === 'APROVADO' ? 'success' : 'error');
+            showToast(`${gate.id}: ${decision}!`, decision === 'APROVADO' ? 'success' : 'warning');
+        }
+
+        // ============================================================================
+        // LOGS & TOASTS
+        // ============================================================================
+        async function addLog(actor, action, type = 'info') {
+            const now = new Date().toLocaleTimeString('pt-BR');
+            state.logs.unshift({ time: now, actor, action, type });
+            renderLogs();
+
+            if (supabaseClient) {
+                await supabaseClient.from('audit_logs').insert({
+                    actor,
+                    action,
+                    log_type: type
+                });
+            }
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('audit-logs-container');
+            container.innerHTML = state.logs.map(log => {
+                let color = 'text-violet-400';
+                if (log.type === 'success') color = 'text-emerald-400';
+                if (log.type === 'gate') color = 'text-amber-400';
+                if (log.type === 'error') color = 'text-red-400';
+
+                return `
+                    <div class="p-3.5 hover:bg-panel/50 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                        <span class="text-zinc-500 shrink-0">[${log.time}]</span>
+                        <span class="font-bold ${color} shrink-0 w-40">${log.actor}</span>
+                        <span class="text-zinc-300">${log.action}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearLogs() {
+            state.logs = [];
+            renderLogs();
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let border = 'border-violet-500/40 bg-panel text-zinc-100';
+            let icon = 'info';
+            if (type === 'success') { border = 'border-emerald-500/40 bg-panel text-emerald-200'; icon = 'check-circle'; }
+            if (type === 'warning') { border = 'border-amber-500/40 bg-panel text-amber-200'; icon = 'shield-alert'; }
+            if (type === 'error') { border = 'border-red-500/40 bg-panel text-red-200'; icon = 'alert-circle'; }
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium transition-all transform translate-y-0 ${border}`;
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
+```
