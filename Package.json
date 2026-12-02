@@ -1,0 +1,7 @@
+{
+"name": "dark-channel-village",
+"version": "1.0.0",
+"private": true,
+"description": "Sistema Central de Pesquisa, Planejamento e Gerenciamento de Canais Dark do YouTube",
+"type": "module"
+}
